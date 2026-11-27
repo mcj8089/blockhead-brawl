@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<title>Blockhead Brawl — Monster Truck Head-Smashing Duel | pipygames.com</title>
+<meta name="description" content="Drive a cartoon monster truck, climb the ramps and crush your rival's cube head before they crush yours. 20 stages of physics-driven 1v1 demolition." />
+<meta name="theme-color" content="#101a22" />
+<link rel="icon" href="data:," />
+
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="pipygames.com" />
+<meta property="og:title" content="Blockhead Brawl — Monster Truck Head-Smashing Duel" />
+<meta property="og:description" content="Ram, flip and drop on your rival's cube head. 20 physics-driven 1v1 stages." />
+<meta property="og:url" content="https://pipygames.com/games/blockhead-brawl/" />
+<meta property="og:image" content="https://pipygames.com/games/blockhead-brawl/poster.jpg" />
+<meta property="og:image:type" content="image/jpeg" />
+<meta property="og:image:width" content="800" />
+<meta property="og:image:height" content="450" />
+<meta property="og:locale" content="en_US" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Blockhead Brawl — Monster Truck Head-Smashing Duel" />
+<meta name="twitter:description" content="Ram, flip and drop on your rival's cube head. 20 physics-driven 1v1 stages." />
+<meta name="twitter:image" content="https://pipygames.com/games/blockhead-brawl/poster.jpg" />
+
+<link rel="stylesheet" href="styles.css" />
+
+<!-- 广告 SDK：唯一合法形态是这条线上外链（必须排在 ES Module 入口之前）。
+     defer 让它不挡解析，也不会因外网慢而白屏；加载失败时 src/core/ads.js 自动降级为模拟广告。 -->
+<script src="https://pipygames.com/sdk/pipysdk.min.js" data-app-id="blockhead-brawl" defer></script>
+
+<!-- 按需引入的本地引擎：不需要就保持注释、不加载。
+<script src="lib/phaser.min.js"></script>
+<script src="lib/three.min.js"></script>
+-->
+
+<script type="importmap">
+{
+  "imports": {
+    "config/": "./config/",
+    "core/": "./src/core/",
+    "art/": "./src/art/",
+    "game/": "./src/game/",
+    "ui/": "./src/ui/"
+  }
+}
+</script>
+</head>
+<body>
+<!-- 留白兜底：非 16:9 屏幕（4:3 平板 / 21:9 带鱼屏）stage 两侧会有空隙，用主题色光晕填充而不是黑边 -->
+<div id="backdrop" class="backdrop" aria-hidden="true"></div>
+<!-- 渲染层：铺满整个视口，背景可以出血到屏幕边缘，玩法层在内部居中成 16:9 -->
+<div id="game-root" class="game-root"></div>
+
+<!-- 交互层：逻辑坐标 1280×720，整体等比缩放（HUD/按钮/引导都在这里） -->
+<div id="stage" class="stage">
+
+  <div id="ui-root" class="ui-root">
+    <!-- ===== HUD：左我 / 中回合 / 右对手 ===== -->
+    <div class="hud" id="hud" hidden>
+      <div class="duel">
+        <div class="fighter fighter--p">
+          <div class="fighter__plate">
+            <span class="fighter__tag" data-i18n="hud.you">You</span>
+            <span class="fighter__sub" id="hud-stage-title">Cardboard Ring</span>
+          </div>
+          <div class="hull"><em class="hull__fill" id="hull-p"></em><span class="hull__num" id="hull-p-num">150</span></div>
+        </div>
+
+        <div class="duel__mid">
+          <div class="rounds" id="rounds"></div>
+          <div class="timer" id="hud-timer">45</div>
+          <div class="stagechip"><span data-i18n="hud.stage">Stage</span><b id="hud-stage">1</b></div>
+        </div>
+
+        <div class="fighter fighter--f">
+          <div class="fighter__plate">
+            <span class="fighter__tag" id="hud-foe">Tin Tot</span>
+            <span class="fighter__sub" id="hud-round">Round 1</span>
+          </div>
+          <div class="hull hull--foe"><em class="hull__fill" id="hull-f"></em><span class="hull__num" id="hull-f-num">150</span></div>
+        </div>
+      </div>
+
+      <div class="hud__bottom">
+        <button class="btn btn--icon btn--boost" id="btn-assist" type="button" data-state="ready" aria-label="Boost">
+          <span class="btn__icon"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4.5 13.5H10l-1 8.5L19 10h-5.4L15 2z"/></svg></span>
+          <span class="assist__badge" id="assist-badge">3</span>
+        </button>
+        <div class="corner-actions">
+          <div class="chip chip--coins"><span class="chip__label" data-i18n="hud.coins">Coins</span><span class="chip__value" id="hud-coins" aria-live="polite">0</span></div>
+          <button class="btn btn--icon" id="btn-sound" type="button" aria-label="Sound">
+            <span class="btn__icon ico-on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M19 6a8 8 0 0 1 0 12"/></svg></span>
+            <span class="btn__icon ico-off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m17 9 4 6"/><path d="m21 9-4 6"/></svg></span>
+          </button>
+          <button class="btn btn--icon" id="btn-pause" type="button" aria-label="Pause">
+            <span class="btn__icon"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="5" width="4" height="14" rx="1.4"/><rect x="14" y="5" width="4" height="14" rx="1.4"/></svg></span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== 关卡横幅 ===== -->
+    <div class="banner" id="banner"></div>
+
+    <!-- ===== 新手引导：底部按键提示 ===== -->
+    <div class="keybar" id="keybar">
+      <span class="keybar__item"><span class="keycap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></span><span class="keycap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></span><span id="keybar-move">Drive</span></span>
+      <span class="keybar__sep"></span>
+      <span class="keybar__item"><span class="keycap">Esc</span><span id="keybar-pause">Pause</span></span>
+    </div>
+
+    <!-- ===== 新手引导：游戏内手势提示 ===== -->
+    <div class="hint" id="hint">
+      <span class="hint__hand">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11V6a2 2 0 1 1 4 0v5"/><path d="M13 11V5a2 2 0 1 1 4 0v6"/><path d="M17 11V7a2 2 0 1 1 4 0v8a6 6 0 0 1-6 6h-2a6 6 0 0 1-6-6v-3a2 2 0 1 1 4 0"/></svg>
+      </span>
+      <span class="hint__text" id="hint-text">Hold the arrows to drive</span>
+    </div>
+
+    <!-- ===== 触屏控件 ===== -->
+    <div class="touch-controls" id="touch">
+      <div class="pad">
+        <button class="pad__btn" id="pad-left" type="button" aria-label="Left">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+        </button>
+      </div>
+      <div class="pad">
+        <button class="pad__btn" id="pad-right" type="button" aria-label="Right">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <!-- ===== 主菜单 ===== -->
+    <div class="overlay is-open" id="ov-menu">
+      <div class="panel">
+        <h1 class="panel__title" id="menu-title" data-i18n="brand.name">Blockhead Brawl</h1>
+        <p class="panel__desc" data-i18n="menu.tagline">Smash the enemy cube head</p>
+        <div class="menu-coins"><span class="chip__label" data-i18n="hud.coins">Coins</span><b id="menu-coins">0</b></div>
+        <div class="btn-row">
+          <button class="btn btn--cta" id="btn-play" type="button" data-i18n="btn.start">Fight</button>
+          <button class="btn btn--ghost" id="btn-garage" type="button" data-i18n="btn.garage">Garage</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== 车库（金币出口） ===== -->
+    <div class="overlay" id="ov-garage">
+      <div class="panel">
+        <h2 class="panel__title" data-i18n="garage.title">Garage</h2>
+        <div class="garage-bar">
+          <span class="chip__label" data-i18n="garage.coins">Coins</span>
+          <b id="garage-coins">0</b>
+        </div>
+        <div class="shop">
+          <div class="shop__row">
+            <div class="shop__info">
+              <span class="shop__name" data-i18n="garage.hull">Hull</span>
+              <span class="shop__lv" id="up-hull-lv">Lv 0</span>
+            </div>
+            <button class="btn btn--buy" id="btn-buy-hull" type="button">
+              <span data-i18n="btn.buy">Buy</span><i class="coin-dot" aria-hidden="true"></i><b id="up-hull-cost">60</b>
+            </button>
+          </div>
+          <div class="shop__row">
+            <div class="shop__info">
+              <span class="shop__name" data-i18n="garage.damage">Ram power</span>
+              <span class="shop__lv" id="up-ram-lv">Lv 0</span>
+            </div>
+            <button class="btn btn--buy" id="btn-buy-ram" type="button">
+              <span data-i18n="btn.buy">Buy</span><i class="coin-dot" aria-hidden="true"></i><b id="up-ram-cost">60</b>
+            </button>
+          </div>
+        </div>
+        <p class="panel__desc" data-i18n="garage.hint">Upgrades are permanent</p>
+        <div class="btn-row">
+          <button class="btn btn--ghost" id="btn-garage-back" type="button" data-i18n="btn.back">Back</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== 暂停 ===== -->
+    <div class="overlay" id="ov-pause">
+      <div class="panel">
+        <h2 class="panel__title" data-i18n="pause.title">Paused</h2>
+        <div class="btn-row">
+          <button class="btn" id="btn-resume" type="button" data-i18n="btn.resume">Resume</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== 结算 / 复活 ===== -->
+    <div class="overlay" id="ov-over">
+      <div class="panel">
+        <h2 class="panel__title" id="over-title" data-i18n="over.title">Match lost</h2>
+        <p class="panel__desc" id="over-desc" data-i18n="over.reviveHint">One rally away from stealing it back</p>
+        <div class="panel__stats">
+          <div class="stat"><span class="stat__label" data-i18n="hud.score">Score</span><span class="stat__value" id="over-score">0</span></div>
+          <div class="stat"><span class="stat__label" data-i18n="hud.best">Best</span><span class="stat__value" id="over-best">0</span></div>
+          <div class="stat"><span class="stat__label" data-i18n="hud.coins">Coins</span><span class="stat__value" id="over-coins">0</span></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn" id="btn-retry" type="button" data-i18n="btn.retry">Rematch</button>
+          <button class="btn btn--ghost" id="btn-home" type="button" data-i18n="btn.home">Home</button>
+        </div>
+        <div class="panel__ad">
+          <button class="btn btn--ad" id="btn-revive" type="button" data-i18n="btn.revive">Watch ad · save the match</button>
+          <button class="btn btn--accent" id="btn-double" type="button" data-i18n="btn.double">Watch ad · x2 coins</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 开屏：pipygames.com + 同风格加载动画 + 真实百分比 ===== -->
+<div id="boot" class="boot" role="status" aria-live="polite">
+  <div class="boot__card">
+    <div class="boot__brand">pipygames<span>.com</span></div>
+    <div class="boot__orb" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="boot__bar"><em id="boot-fill"></em></div>
+    <div class="boot__row">
+      <span class="boot__pct"><b id="boot-pct">0</b>%</span>
+      <span class="boot__tip" id="boot-tip" data-i18n="boot.tip">Winding up the trucks</span>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

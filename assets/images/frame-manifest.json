@@ -1,0 +1,22 @@
+{
+  "dir": "assets/images/frames/",
+  "ext": "webp",
+  "canvas": 160,
+  "baseline": 12,
+  "note": "帧清单是产图 / 运行时 / 校验三方唯一事实来源。actions 里的 frames 必须与磁盘文件数量一致；所有动画至少 5 帧、禁止 2 帧循环替换。本作的刚体（车身+轮+头）由物理驱动旋转，因此车身用程序化造型；方块头面部与三组特效是逐帧序列，由 .art/bake_frames.py 绘制（原创、帧间严格一致）。",
+  "characters": {
+    "head": {
+      "kind": "prop",
+      "desc": "painted wooden cube head, front view, big cartoon eyes and a wide grin, drawn to sit on top of the monster truck chassis",
+      "canvas": 160,
+      "actions": {
+        "idle": { "mode": "loop", "frames": 5, "fps": 8, "phase": "breathing cube head: bobs up and down one pixel, blinks on frame 3, mouth opens and closes" }
+      }
+    }
+  },
+  "fx": {
+    "dust": { "frames": 5, "fps": 18, "loop": false, "desc": "low tire dust puff, warm tan powder, growing and fading" },
+    "spark": { "frames": 5, "fps": 24, "loop": false, "desc": "metal impact spark burst, white-hot core with radial streaks" },
+    "headpop": { "frames": 5, "fps": 18, "loop": false, "desc": "cube head cracking into chunks with a bright shock ring" }
+  }
+}
